@@ -7,6 +7,7 @@ import NorthernTrainFx from './systems/rolling-stock/NorthernTrainFx'
 import AvantiPendolino from './systems/rolling-stock/AvantiPendolino'
 import WMTClass172 from './systems/rolling-stock/WMTClass172'
 import WMTClass323 from './systems/rolling-stock/WMTClass323'
+import WMTClass730 from './systems/rolling-stock/WMTClass730'
 import MerseyrailClass777 from './systems/rolling-stock/MerseyrailClass777'
 
 import AmeyPhil from './systems/stations/AmeyPhil'
@@ -36,7 +37,9 @@ export const AllTrainAnnouncementSystems: AnnouncementSystemClass<TrainAnnouncem
   NorthernTrainFx,
   AvantiPendolino,
   WMTClass172,
+  WMTClass172,
   WMTClass323,
+  WMTClass730,
   MerseyrailClass777,
 ]
 

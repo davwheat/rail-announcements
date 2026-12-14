@@ -8,6 +8,7 @@ import AvantiPendolino from './systems/rolling-stock/AvantiPendolino'
 import WMTClass172 from './systems/rolling-stock/WMTClass172'
 import WMTClass323 from './systems/rolling-stock/WMTClass323'
 import MerseyrailClass777 from './systems/rolling-stock/MerseyrailClass777'
+import SEClass395 from './systems/rolling-stock/SEClass395'
 
 import AmeyPhil from './systems/stations/AmeyPhil'
 import AmeyCelia from './systems/stations/AmeyCelia'
@@ -38,6 +39,7 @@ export const AllTrainAnnouncementSystems: AnnouncementSystemClass<TrainAnnouncem
   WMTClass172,
   WMTClass323,
   MerseyrailClass777,
+  SEClass395,
 ]
 
 export const AllStationAnnouncementSystems: AnnouncementSystemClass<StationAnnouncementSystem>[] = [AmeyPhil, AmeyCelia, ScotRail, Banedanmark]

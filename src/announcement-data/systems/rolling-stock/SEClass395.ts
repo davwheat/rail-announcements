@@ -13,16 +13,21 @@ interface IApproachingStationAnnouncementOptions {
 
 interface IStoppedAtStationAnnouncementOptions {
   stationCode: string
-  terminatesHere: boolean
+  terminatesAt: string
+  nextStation: string
+  noDelay: boolean
 }
 
 interface IDepartedStationAnnouncementOptions {
   terminatesAt: string
   readAllStations: boolean
+  playStationRepeat: boolean
   cctv: boolean
   belongings: boolean
   callingAtCodes: { crsCode: string; name: string; randomId: string }[]
 }
+
+const whenPlayingStationRepeat = (activeState: IDepartedStationAnnouncementOptions) => activeState.playStationRepeat === true
 
 export default class SEClass395 extends TrainAnnouncementSystem {
   readonly NAME = 'Southeastern Class 395 - Julie Berry'
@@ -40,6 +45,10 @@ export default class SEClass395 extends TrainAnnouncementSystem {
     files.push('we will shortly be arriving at')
     files.push({ id: `stations.low.${options.stationCode}` })
 
+    // FOI files seem to be missing 'station name... where our journey ends'
+
+    if (options.terminatesHere) files.push('this train will now terminate here all change please')
+
     await this.playAudioFiles(files, download)
   }
 
@@ -48,9 +57,19 @@ export default class SEClass395 extends TrainAnnouncementSystem {
 
     if (!this.validateStationExists(options.stationCode)) return
 
+    const delay = options.noDelay ? 0 : 2000
+
     files.push('gong')
     files.push('we have now arrived at')
     files.push({ id: `stations.low.${options.stationCode}` })
+
+    files.push({ id: 'please mind the gap between the train and the platform edge', opts: { delayStart: delay } })
+
+    files.push({ id: 'this is a southeastern service to', opts: { delayStart: delay } })
+    files.push({ id: `stations.low.${options.terminatesAt}` })
+
+    files.push({ id: 'the next station is', opts: { delayStart: delay } })
+    files.push({ id: `stations.low.${options.nextStation}` })
 
     await this.playAudioFiles(files, download)
   }
@@ -70,13 +89,8 @@ export default class SEClass395 extends TrainAnnouncementSystem {
       { id: `stations.low.${options.terminatesAt}` },
     ]
 
-    if (remainingStops.length <= 1) {
-      files.push({ id: `stations.low.${options.terminatesAt}` })
-      await this.playAudioFiles(files, download)
-      return
-    } else {
-      files.push({ id: `stations.high.${options.terminatesAt}` })
-    }
+    var serviceToType = options.readAllStations ? 'high' : 'low'
+    files.push({ id: `stations.${serviceToType}.${options.terminatesAt}` })
 
     if (callingAtCodes.some(code => !this.validateStationExists(code))) return
 
@@ -85,14 +99,33 @@ export default class SEClass395 extends TrainAnnouncementSystem {
       files.push(...this.pluraliseAudio(remainingStops))
     }
 
-    if (options.cctv)
-      files.push('in the interests of your safety and security cctv is in operation on this service')
+    if (options.playStationRepeat) {
+      var delay = 2000
 
-    if (options.belongings)
-      files.push('please keep your belongings with you and tell the police or a member of staff if you see anything suspicious')
+      if (options.readAllStations) {
+        files.push({ id: 'we will be calling at', opts: { delayStart: delay } })
+        files.push(...this.pluraliseAudio(remainingStops))
+        delay = 0
+      }
 
-    files.push('the next station is')
-    files.push({ id: `stations.low.${callingAtCodes[0]}` })
+      if (options.cctv) {
+        files.push({ id: 'in the interests of your safety and security cctv is in operation on this service', opts: { delayStart: delay } })
+        delay = 0
+      }
+
+      if (options.belongings) {
+        files.push({
+          id: 'please keep your belongings with you and tell the police or a member of staff if you see anything suspicious',
+          opts: { delayStart: delay },
+        })
+        delay = 0
+      }
+
+      files.push({ id: 'the next station is', opts: { delayStart: delay } })
+
+      var nextStation = callingAtCodes[0] ?? options.terminatesAt
+      files.push({ id: `stations.low.${nextStation}` })
+    }
 
     await this.playAudioFiles(files, download)
   }
@@ -177,7 +210,9 @@ export default class SEClass395 extends TrainAnnouncementSystem {
       component: CustomAnnouncementPane,
       defaultState: {
         stationCode: this.RealAvailableStationNames[0],
-        terminatesHere: false,
+        terminatesAt: this.RealAvailableStationNames[0],
+        nextStation: this.RealAvailableStationNames[0],
+        noDelay: false,
       },
       props: {
         playHandler: this.playStoppedAtStationAnnouncement.bind(this),
@@ -188,8 +223,20 @@ export default class SEClass395 extends TrainAnnouncementSystem {
             options: AllStationsTitleValueMap.filter(s => this.RealAvailableStationNames.includes(s.value)),
             type: 'select',
           },
-          terminatesHere: {
-            name: 'Train terminates here?',
+          terminatesAt: {
+            name: 'Terminates at',
+            default: this.RealAvailableStationNames[0],
+            options: AllStationsTitleValueMap.filter(s => this.RealAvailableStationNames.includes(s.value)),
+            type: 'select',
+          },
+          nextStation: {
+            name: 'Next station',
+            default: this.RealAvailableStationNames[0],
+            options: AllStationsTitleValueMap.filter(s => this.RealAvailableStationNames.includes(s.value)),
+            type: 'select',
+          },
+          noDelay: {
+            name: 'Remove announcement delay?',
             type: 'boolean',
             default: false,
           },
@@ -202,6 +249,7 @@ export default class SEClass395 extends TrainAnnouncementSystem {
       defaultState: {
         terminatesAt: this.RealAvailableStationNames[0],
         readAllStations: true,
+        playStationRepeat: true,
         cctv: false,
         belongings: false,
         callingAtCodes: [],
@@ -220,15 +268,22 @@ export default class SEClass395 extends TrainAnnouncementSystem {
             type: 'boolean',
             default: true,
           },
+          playStationRepeat: {
+            name: 'Play station repeat?',
+            type: 'boolean',
+            default: true,
+          },
           cctv: {
             name: 'CCTV?',
             type: 'boolean',
             default: false,
+            onlyShowWhen: whenPlayingStationRepeat,
           },
           belongings: {
             name: 'Keep belongings with you?',
             type: 'boolean',
             default: false,
+            onlyShowWhen: whenPlayingStationRepeat,
           },
           callingAtCodes: {
             name: '',

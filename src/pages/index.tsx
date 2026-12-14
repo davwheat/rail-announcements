@@ -54,6 +54,7 @@ const Systems = [
       { title: 'WMR & LNR Class 172', url: '/rolling-stock/wmt-class-172' },
       { title: 'WMR Class 323', url: '/rolling-stock/wmt-class-323' },
       { title: 'Merseyrail Class 777', url: '/rolling-stock/merseyrail-class-777', new: true },
+      { title: 'Southeastern Class 395', url: '/rolling-stock/se-class-395', beta: true },
     ],
   },
   {
